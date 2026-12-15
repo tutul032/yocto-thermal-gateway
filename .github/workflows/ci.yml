@@ -1,0 +1,72 @@
+# Builds and tests the service on the host and checks the kas files.
+# No Yocto image build: it is too big for hosted runners.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The job names are required checks on main: renaming one blocks merging until
+# the branch protection rule is updated.
+jobs:
+  build-test:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        run: cmake -S service -B build-host -G Ninja && cmake --build build-host
+      - name: Test
+        run: ctest --test-dir build-host --output-on-failure --no-tests=error
+
+  static-analysis:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install cppcheck
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends cppcheck
+      - name: cppcheck
+        run: cppcheck --project=cppcheck.cppcheck --enable=warning,style,performance,portability --std=c++17 --error-exitcode=1
+      - name: Configure (generates compile_commands.json for clang-tidy)
+        run: cmake -S service -B build-host -G Ninja
+      - name: clang-tidy
+        run: |
+          clang-tidy-21 --version
+          find service/src service/tests -name '*.cpp' -print0 | xargs -0 -r clang-tidy-21 -p build-host
+
+  kas:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      KAS_CLONE_DEPTH: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install kas
+        run: pipx install kas==5.5
+      # kas dump also fetches the layers, so it fails if a pinned commit is gone.
+      - name: Check kas/qemuarm64.yml
+        run: kas dump kas/qemuarm64.yml
+      - name: Check kas/raspberrypi3-64.yml
+        run: kas dump kas/raspberrypi3-64.yml
+
+  docker:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The condition is on the steps, so this required check always reports.
+      - name: Build image
+        if: hashFiles('docker/Dockerfile') != ''
+        run: docker build -f docker/Dockerfile .
+      - name: No Dockerfile
+        if: hashFiles('docker/Dockerfile') == ''
+        run: echo "::notice::docker/Dockerfile does not exist yet, nothing to build"

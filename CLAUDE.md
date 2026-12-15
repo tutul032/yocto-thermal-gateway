@@ -13,7 +13,7 @@ hardware target changes later; service code must not depend on QEMU or the host.
 - Real board, build only: `kas build kas/raspberrypi3-64.yml`
 - Shared caches outside the repo: `DL_DIR`, `SSTATE_DIR` in `~/dev/yocto-cache` (set in `~/.bashrc`).
 - Service on host: `cmake -S service -B build-host -G Ninja && cmake --build build-host && ctest --test-dir build-host --output-on-failure`
-- Tests: GoogleTest via ctest (must pass before any commit). Static analysis: `cppcheck`, `clang-tidy` (config in repo root).
+- Tests: GoogleTest via ctest (must pass before any commit). Static analysis: `cppcheck`, `clang-tidy` (config in repo root; exact commands in README, same as in `.github/workflows/ci.yml`).
 - Yocto builds are too big for CI; CI builds and tests the service on the host and checks the kas files.
 
 ## Layout
