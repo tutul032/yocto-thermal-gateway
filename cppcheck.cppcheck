@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="1">
+  <includedir>
+    <dir name="service/src/"/>
+  </includedir>
+  <paths>
+    <dir name="service/src"/>
+  </paths>
+  <suppressions>
+    <suppression>missingIncludeSystem</suppression>
+  </suppressions>
+</project>
