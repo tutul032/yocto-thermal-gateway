@@ -1,0 +1,10 @@
+# Raspberry Pi 3B: the real gateway board (build only until the hardware is here).
+header:
+  version: 19
+  includes:
+    - kas/base.yml
+
+machine: raspberrypi3-64
+
+target:
+  - core-image-minimal
