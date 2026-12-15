@@ -1,5 +1,7 @@
 # Yocto thermal hotspot edge gateway
 
+[![CI](https://github.com/tutul032/yocto-thermal-gateway/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tutul032/yocto-thermal-gateway/actions/workflows/ci.yml)
+
 Edge gateway for thermal condition monitoring: it reads a 32×24 px MLX90640
 thermal sensor, detects hotspots per region and reports them to ThingsBoard over
 MQTT. The target board is a Raspberry Pi 3B; until the hardware is here,
@@ -24,6 +26,27 @@ cmake -S service -B build-host -G Ninja && cmake --build build-host
 ctest --test-dir build-host --output-on-failure
 ./build-host/thermal-gateway
 ```
+
+### Static analysis
+
+Needs cppcheck and clang-tidy 21. Run it after the CMake configure step above:
+
+```sh
+cppcheck --project=cppcheck.cppcheck --enable=warning,style,performance,portability --std=c++17 --error-exitcode=1
+find service/src service/tests -name '*.cpp' -print0 | xargs -0 clang-tidy-21 -p build-host
+```
+
+The settings are in `cppcheck.cppcheck` and `.clang-tidy`.
+
+## CI
+
+GitHub Actions runs on every pull request and on pushes to `main`: service build
+and tests, static analysis, `kas dump` for both machine files, and the Docker
+image build once `docker/Dockerfile` exists.
+
+CI does not build the Yocto images. A full build is too big for the hosted
+runners, so build and boot the image locally before merging changes to `kas/` or
+`meta-thermal-gateway/`.
 
 ## Yocto image
 
