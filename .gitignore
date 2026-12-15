@@ -1,2 +1,10 @@
-build/
+# Build output: kas/bitbake (build/) and host CMake trees (build-host/, ...)
+build*/
+build.log
+
+# Upstream layers, cloned by kas and pinned in kas/*.lock.yml
 layers/
+
+# Machine-local settings and secrets (ThingsBoard access token)
+local.conf
+*.local.conf
