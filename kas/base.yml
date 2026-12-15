@@ -1,0 +1,53 @@
+# Common kas config: Yocto 6.0 "wrynose" (LTS). Include it from a machine file.
+# Commits are pinned in base.lock.yml; update with: kas lock --update kas/base.yml
+header:
+  version: 19
+
+distro: poky
+
+repos:
+  # This repository. No url: kas uses the checkout that holds this file.
+  yocto-thermal-gateway:
+    layers:
+      meta-thermal-gateway:
+  bitbake:
+    url: https://github.com/openembedded/bitbake.git
+    branch: "2.18"
+    path: layers/bitbake
+    layers: {}
+  openembedded-core:
+    url: https://github.com/openembedded/openembedded-core.git
+    branch: wrynose
+    path: layers/openembedded-core
+    layers:
+      meta:
+  meta-yocto:
+    url: https://github.com/yoctoproject/meta-yocto.git
+    branch: wrynose
+    path: layers/meta-yocto
+    layers:
+      meta-poky:
+  meta-openembedded:
+    url: https://github.com/openembedded/meta-openembedded.git
+    branch: wrynose
+    path: layers/meta-openembedded
+    layers:
+      meta-oe:
+      meta-python:
+      meta-networking:
+  meta-raspberrypi:
+    url: https://github.com/agherzan/meta-raspberrypi.git
+    branch: wrynose
+    path: layers/meta-raspberrypi
+    layers:
+      .:
+
+local_conf_header:
+  gateway: |
+    INIT_MANAGER = "systemd"
+    BB_NUMBER_THREADS = "4"
+    PARALLEL_MAKE = "-j 4"
+    INHERIT += "rm_work"
+    # Keep the hash equivalence database with the sstate cache it describes, so
+    # that deleting build/ does not make the shared sstate objects unusable.
+    BB_HASHSERVE_DB_DIR = "${SSTATE_DIR}"
