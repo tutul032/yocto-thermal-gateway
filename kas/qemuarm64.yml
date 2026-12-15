@@ -1,0 +1,50 @@
+# kas config: Yocto 6.0 "wrynose" (LTS) image for QEMU arm64.
+header:
+  version: 19
+
+machine: qemuarm64
+distro: poky
+
+target:
+  - core-image-minimal
+  - mosquitto
+  - paho-mqtt-cpp
+  - nlohmann-json
+  - googletest
+
+repos:
+  bitbake:
+    url: https://github.com/openembedded/bitbake.git
+    branch: "2.18"
+    layers: {}
+  openembedded-core:
+    url: https://github.com/openembedded/openembedded-core.git
+    branch: wrynose
+    layers:
+      meta:
+  meta-yocto:
+    url: https://github.com/yoctoproject/meta-yocto.git
+    branch: wrynose
+    layers:
+      meta-poky:
+  meta-openembedded:
+    url: https://github.com/openembedded/meta-openembedded.git
+    branch: wrynose
+    layers:
+      meta-oe:
+      meta-python:
+      meta-networking:
+  meta-raspberrypi:
+    url: https://github.com/agherzan/meta-raspberrypi.git
+    branch: wrynose
+    layers:
+      .:
+
+local_conf_header:
+  gateway: |
+    INIT_MANAGER = "systemd"
+    BB_NUMBER_THREADS = "4"
+    PARALLEL_MAKE = "-j 4"
+    INHERIT += "rm_work"
+    # dev image only: passwordless root (never for a real device)
+    EXTRA_IMAGE_FEATURES += "allow-empty-password allow-root-login empty-root-password serial-autologin-root ssh-server-dropbear"
