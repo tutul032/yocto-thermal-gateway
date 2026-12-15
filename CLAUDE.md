@@ -9,7 +9,7 @@ hardware target changes later; service code must not depend on QEMU or the host.
 
 ## Toolchain
 - Yocto 6.0 "wrynose" (LTS), set up with kas 5.5 (`uv tool install kas`). Layers pinned in `kas/*.yml`.
-- Image build: `kas build kas/qemuarm64.yml` · Boot: `kas shell kas/qemuarm64.yml -c "runqemu qemuarm64 nographic slirp"`
+- Image build: `kas build kas/qemuarm64.yml` · Boot: `kas shell kas/qemuarm64.yml -c "runqemu qemuarm64 nographic slirp snapshot"` (`snapshot` is required: the rootfs is `.ext4.zst`)
 - Real board, build only: `kas build kas/raspberrypi3-64.yml`
 - Shared caches outside the repo: `DL_DIR`, `SSTATE_DIR` in `~/dev/yocto-cache` (set in `~/.bashrc`).
 - Service on host: `cmake -S service -B build-host -G Ninja && cmake --build build-host && ctest --test-dir build-host --output-on-failure`
