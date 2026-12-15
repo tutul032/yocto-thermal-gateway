@@ -3,5 +3,5 @@
 #include <gtest/gtest.h>
 
 TEST(VersionBanner, ContainsNameAndVersion) {
-  EXPECT_EQ(gateway::version_banner(), "thermal-gateway " EXPECTED_VERSION);
+  EXPECT_EQ(gateway::version_banner(), "deliberately wrong " EXPECTED_VERSION);
 }
