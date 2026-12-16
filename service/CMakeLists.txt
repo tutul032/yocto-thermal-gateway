@@ -25,12 +25,6 @@ target_compile_options(gateway_options INTERFACE -Wall -Wextra -Wpedantic -Wshad
 
 configure_file(src/app/version.hpp.in generated/app/version.hpp @ONLY)
 
-add_library(gateway_app STATIC src/app/banner.cpp)
-target_include_directories(gateway_app
-  PUBLIC src
-  PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
-target_link_libraries(gateway_app PRIVATE gateway_options)
-
 add_library(gateway_frames STATIC
   src/frames/frame_source_factory.cpp
   src/frames/replay_source.cpp)
@@ -50,6 +44,17 @@ target_include_directories(gateway_transport PUBLIC src)
 target_link_libraries(gateway_transport
   PUBLIC gateway_detect
   PRIVATE gateway_options PahoMqttCpp::paho-mqttpp3)
+
+add_library(gateway_app STATIC
+  src/app/banner.cpp
+  src/app/config.cpp
+  src/app/gateway.cpp)
+target_include_directories(gateway_app
+  PUBLIC src
+  PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+target_link_libraries(gateway_app
+  PUBLIC gateway_detect gateway_frames gateway_transport
+  PRIVATE gateway_options)
 
 add_executable(thermal-gateway src/app/main.cpp)
 target_link_libraries(thermal-gateway PRIVATE gateway_app gateway_options)

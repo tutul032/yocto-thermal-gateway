@@ -15,20 +15,23 @@ include(GoogleTest)
 add_executable(gateway_tests
   architecture_test.cpp
   banner_test.cpp
+  config_test.cpp
   detector_scenario_test.cpp
   detector_test.cpp
+  gateway_test.cpp
   mqtt_client_test.cpp
   no_allocation_test.cpp
   replay_source_test.cpp
   telemetry_test.cpp)
-target_link_libraries(gateway_tests PRIVATE gateway_app gateway_detect gateway_frames gateway_transport gateway_options GTest::gtest_main)
+target_link_libraries(gateway_tests PRIVATE gateway_app gateway_options GTest::gtest_main)
 # The expected version comes from CMake, so a release bump needs no test edit.
 target_compile_definitions(gateway_tests PRIVATE
   EXPECTED_VERSION="${PROJECT_VERSION}"
+  DEFAULT_CONFIG="${PROJECT_SOURCE_DIR}/config/gateway.conf"
   SERVICE_SRC_DIR="${PROJECT_SOURCE_DIR}/src")
 gtest_discover_tests(gateway_tests)
 
 string(REPLACE "." "\\." version_regex "${PROJECT_VERSION}")
-add_test(NAME binary_prints_version_banner COMMAND thermal-gateway)
+add_test(NAME binary_prints_version_banner COMMAND thermal-gateway --version)
 set_tests_properties(binary_prints_version_banner PROPERTIES
   PASS_REGULAR_EXPRESSION "^thermal-gateway ${version_regex}\n$")
