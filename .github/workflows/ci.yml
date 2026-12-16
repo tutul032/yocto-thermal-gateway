@@ -65,10 +65,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The condition is on the steps, so this required check always reports.
       - name: Build image
-        if: hashFiles('docker/Dockerfile') != ''
-        run: docker build -f docker/Dockerfile .
-      - name: No Dockerfile
-        if: hashFiles('docker/Dockerfile') == ''
-        run: echo "::notice::docker/Dockerfile does not exist yet, nothing to build"
+        run: docker build -f docker/Dockerfile -t thermal-gateway .
+      - name: Smoke test (version banner, non-root user)
+        run: |
+          docker run --rm thermal-gateway --version | grep -x 'thermal-gateway [0-9.]*'
+          test "$(docker run --rm --entrypoint id thermal-gateway -u)" != 0
+          docker image inspect thermal-gateway --format 'image size: {{.Size}} bytes'
+      - name: Check compose file
+        run: |
+          touch service/config/gateway.local.conf
+          docker compose -f docker/compose.yml config --quiet
