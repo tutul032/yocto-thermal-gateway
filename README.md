@@ -8,7 +8,7 @@ MQTT. The target board is a Raspberry Pi 3B; until the hardware is here,
 everything runs simulated in QEMU or on the host.
 
 **Status:** the service detects hotspots in simulated frames and sends telemetry
-to ThingsBoard, which can also control it. It runs on the host and is not part of the image yet.
+to ThingsBoard, which can also control it. It runs on the host or in Docker and is not part of the image yet.
 
 | Path | Content |
 | --- | --- |
@@ -17,6 +17,7 @@ to ThingsBoard, which can also control it. It runs on the host and is not part o
 | `service/` | C++17 service and tests |
 | `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md), [telemetry](docs/telemetry.md), [remote control](docs/rpc.md) |
 | `scripts/` | `tb-rpc.sh`: control the service through ThingsBoard |
+| `docker/` | Dockerfile and compose file to run the service in a container |
 
 ## Service on the host
 
@@ -79,11 +80,37 @@ find service/src service/tests -name '*.cpp' -print0 | xargs -0 clang-tidy-21 -p
 
 The settings are in `cppcheck.cppcheck` and `.clang-tidy`.
 
+## Service in Docker
+
+The quickest way to run the service next to ThingsBoard, without installing the
+libraries. It needs the same `service/config/gateway.local.conf` with the access
+token as above; the compose file mounts it read-only into the container.
+
+```sh
+docker compose -f docker/compose.yml up -d --build
+docker compose -f docker/compose.yml logs -f      # Ctrl-C stops following
+docker compose -f docker/compose.yml down
+```
+
+The log shows `mqtt: connected to tcp://host.docker.internal:1883`, and the
+values appear in ThingsBoard as with the host build.
+
+- **Image:** multi-stage build on Ubuntu 26.04, about 160 MB. The runtime stage
+  has only the binary, the Paho MQTT libraries and the default config.
+- **Non-root:** the service runs as the system user `gateway`, with a read-only
+  root file system, no capabilities and `no-new-privileges`.
+- **Network:** inside the image the broker is `host.docker.internal`, which the
+  compose file maps to the Docker host. ThingsBoard publishes port 1883 there, so
+  this works whatever its own compose project is called. To use another broker,
+  set `[mqtt] host` in `gateway.local.conf`.
+- **Restart:** `restart: unless-stopped`, and the service reconnects by itself
+  when ThingsBoard restarts.
+
 ## CI
 
 GitHub Actions runs on every pull request and on pushes to `main`: service build
 and tests, static analysis, `kas dump` for both machine files, and the Docker
-image build once `docker/Dockerfile` exists.
+image build.
 
 CI does not build the Yocto images. A full build is too big for the hosted
 runners, so build and boot the image locally before merging changes to `kas/` or
