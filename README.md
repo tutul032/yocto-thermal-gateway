@@ -15,7 +15,7 @@ It is not part of the image yet.
 | `kas/` | Build configuration: `base.yml`, one file per machine, `base.lock.yml` |
 | `meta-thermal-gateway/` | Yocto layer (no recipes yet) |
 | `service/` | C++17 service and tests |
-| `docs/` | [Simulated scenarios](docs/scenarios.md) |
+| `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md) |
 
 ## Service on the host
 
