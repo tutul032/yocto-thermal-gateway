@@ -15,6 +15,7 @@ include(GoogleTest)
 add_executable(gateway_tests
   architecture_test.cpp
   banner_test.cpp
+  detector_scenario_test.cpp
   detector_test.cpp
   no_allocation_test.cpp
   replay_source_test.cpp)
