@@ -1,0 +1,4 @@
+# Only service/ is copied into the image; keep the build context small.
+*
+!service/
+service/config/*.local.conf

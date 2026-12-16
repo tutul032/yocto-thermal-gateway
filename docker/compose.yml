@@ -1,0 +1,21 @@
+# Runs the gateway service next to the ThingsBoard from ~/dev/thingsboard.
+#   docker compose -f docker/compose.yml up --build
+# The access token comes from service/config/gateway.local.conf (ignored by git).
+name: thermal-gateway
+
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: thermal-gateway:latest
+    restart: unless-stopped
+    # ThingsBoard publishes MQTT on port 1883 of the host. Reaching it there
+    # works whatever its compose project and network are called.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ../service/config/gateway.local.conf:/etc/thermal-gateway/gateway.local.conf:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
