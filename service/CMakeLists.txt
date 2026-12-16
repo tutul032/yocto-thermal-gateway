@@ -20,6 +20,19 @@ if(NOT PahoMqttCpp_FOUND)
     "sudo apt install libpaho-mqttpp-dev libpaho-mqtt-dev libssl-dev")
 endif()
 
+# Use an installed nlohmann/json if there is one, otherwise download the version
+# that the pinned meta-oe layer ships.
+find_package(nlohmann_json 3.11 QUIET)
+if(NOT nlohmann_json_FOUND)
+  include(FetchContent)
+  set(JSON_SystemInclude ON CACHE INTERNAL "") # no warnings from its headers
+  FetchContent_Declare(nlohmann_json
+    URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+    URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_MakeAvailable(nlohmann_json)
+endif()
+
 add_library(gateway_options INTERFACE)
 target_compile_options(gateway_options INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion)
 
@@ -39,11 +52,12 @@ target_link_libraries(gateway_detect PRIVATE gateway_options)
 
 add_library(gateway_transport STATIC
   src/transport/mqtt_client.cpp
+  src/transport/rpc.cpp
   src/transport/telemetry.cpp)
 target_include_directories(gateway_transport PUBLIC src)
 target_link_libraries(gateway_transport
   PUBLIC gateway_detect
-  PRIVATE gateway_options PahoMqttCpp::paho-mqttpp3)
+  PRIVATE gateway_options nlohmann_json::nlohmann_json PahoMqttCpp::paho-mqttpp3)
 
 add_library(gateway_app STATIC
   src/app/banner.cpp
