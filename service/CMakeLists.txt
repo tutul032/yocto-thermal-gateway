@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.22)
 project(thermal-gateway VERSION 0.1.0 LANGUAGES CXX)
 
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -19,6 +23,12 @@ target_include_directories(gateway_app
   PUBLIC src
   PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(gateway_app PRIVATE gateway_options)
+
+add_library(gateway_frames STATIC
+  src/frames/frame_source_factory.cpp
+  src/frames/replay_source.cpp)
+target_include_directories(gateway_frames PUBLIC src)
+target_link_libraries(gateway_frames PRIVATE gateway_options)
 
 add_executable(thermal-gateway src/app/main.cpp)
 target_link_libraries(thermal-gateway PRIVATE gateway_app gateway_options)
