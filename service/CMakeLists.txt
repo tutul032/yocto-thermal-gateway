@@ -36,6 +36,13 @@ add_library(gateway_detect STATIC
 target_include_directories(gateway_detect PUBLIC src)
 target_link_libraries(gateway_detect PRIVATE gateway_options)
 
+add_library(gateway_transport STATIC
+  src/transport/telemetry.cpp)
+target_include_directories(gateway_transport PUBLIC src)
+target_link_libraries(gateway_transport
+  PUBLIC gateway_detect
+  PRIVATE gateway_options)
+
 add_executable(thermal-gateway src/app/main.cpp)
 target_link_libraries(thermal-gateway PRIVATE gateway_app gateway_options)
 install(TARGETS thermal-gateway RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

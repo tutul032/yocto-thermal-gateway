@@ -18,8 +18,9 @@ add_executable(gateway_tests
   detector_scenario_test.cpp
   detector_test.cpp
   no_allocation_test.cpp
-  replay_source_test.cpp)
-target_link_libraries(gateway_tests PRIVATE gateway_app gateway_detect gateway_frames gateway_options GTest::gtest_main)
+  replay_source_test.cpp
+  telemetry_test.cpp)
+target_link_libraries(gateway_tests PRIVATE gateway_app gateway_detect gateway_frames gateway_transport gateway_options GTest::gtest_main)
 # The expected version comes from CMake, so a release bump needs no test edit.
 target_compile_definitions(gateway_tests PRIVATE
   EXPECTED_VERSION="${PROJECT_VERSION}"
