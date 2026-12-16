@@ -8,3 +8,6 @@ layers/
 # Machine-local settings and secrets (ThingsBoard access token)
 local.conf
 *.local.conf
+
+# Local assistant notes, not part of the project
+CLAUDE.md
