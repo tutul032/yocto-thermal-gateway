@@ -17,6 +17,7 @@ add_executable(gateway_tests
   banner_test.cpp
   detector_scenario_test.cpp
   detector_test.cpp
+  mqtt_client_test.cpp
   no_allocation_test.cpp
   replay_source_test.cpp
   telemetry_test.cpp)
