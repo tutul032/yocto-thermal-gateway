@@ -16,6 +16,7 @@ add_executable(gateway_tests
   architecture_test.cpp
   banner_test.cpp
   config_test.cpp
+  controller_test.cpp
   detector_scenario_test.cpp
   detector_test.cpp
   gateway_test.cpp

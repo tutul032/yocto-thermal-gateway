@@ -62,13 +62,14 @@ target_link_libraries(gateway_transport
 add_library(gateway_app STATIC
   src/app/banner.cpp
   src/app/config.cpp
+  src/app/controller.cpp
   src/app/gateway.cpp)
 target_include_directories(gateway_app
   PUBLIC src
   PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(gateway_app
   PUBLIC gateway_detect gateway_frames gateway_transport
-  PRIVATE gateway_options)
+  PRIVATE gateway_options nlohmann_json::nlohmann_json)
 
 add_executable(thermal-gateway src/app/main.cpp)
 target_link_libraries(thermal-gateway PRIVATE gateway_app gateway_options)
