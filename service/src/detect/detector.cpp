@@ -89,6 +89,13 @@ State worst_state(const RoiStatus& status) {
 
 }  // namespace
 
+State overall_state(const std::vector<RoiStatus>& rois) {
+  const auto worst = std::max_element(
+      rois.begin(), rois.end(),
+      [](const RoiStatus& a, const RoiStatus& b) { return a.state < b.state; });
+  return worst == rois.end() ? State::kOk : worst->state;
+}
+
 Detector::Detector(const DetectorConfig& config, double rate_hz) : rate_hz_{rate_hz} {
   require(rate_hz > 0.0 && std::isfinite(rate_hz), "frame rate must be above 0");
   configure(config);

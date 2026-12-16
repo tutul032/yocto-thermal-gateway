@@ -8,19 +8,20 @@ MQTT. The target board is a Raspberry Pi 3B; until the hardware is here,
 everything runs simulated in QEMU or on the host.
 
 **Status:** the service detects hotspots in simulated frames and sends telemetry
-to ThingsBoard. It runs on the host and is not part of the image yet.
+to ThingsBoard, which can also control it. It runs on the host and is not part of the image yet.
 
 | Path | Content |
 | --- | --- |
 | `kas/` | Build configuration: `base.yml`, one file per machine, `base.lock.yml` |
 | `meta-thermal-gateway/` | Yocto layer (no recipes yet) |
 | `service/` | C++17 service and tests |
-| `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md), [telemetry](docs/telemetry.md) |
+| `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md), [telemetry](docs/telemetry.md), [remote control](docs/rpc.md) |
+| `scripts/` | `tb-rpc.sh`: control the service through ThingsBoard |
 
 ## Service on the host
 
-Needs CMake 3.22+, Ninja, a C++17 compiler and Paho MQTT. If GoogleTest is not
-installed, CMake downloads it. On Ubuntu:
+Needs CMake 3.22+, Ninja, a C++17 compiler and Paho MQTT. If GoogleTest or
+nlohmann/json is not installed, CMake downloads it. On Ubuntu:
 
 ```sh
 sudo apt install libpaho-mqttpp-dev libpaho-mqtt-dev libssl-dev
@@ -56,6 +57,13 @@ simulate a hotspot:
 ```ini
 [source]
 scenario = cabinet_terminal_hotspot
+```
+
+While the service runs, ThingsBoard can change ROIs, limits and the scenario, for
+example with the script (see [remote control](docs/rpc.md)):
+
+```sh
+scripts/tb-rpc.sh setScenario '{"scenario":"pump_dry_run"}'
 ```
 
 Without `--config`, the service reads `/etc/thermal-gateway/gateway.conf`.

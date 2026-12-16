@@ -23,7 +23,8 @@ access token.
 - **Heatmap:** each value is the hottest of 4×4 pixels, so a small hotspot stays
   visible. A cell without a valid pixel is `null`.
 
-How the values are calculated: [detection.md](detection.md).
+How the values are calculated: [detection.md](detection.md). Client attributes
+and remote control: [rpc.md](rpc.md).
 
 ## Connection
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -11,6 +12,18 @@ namespace gateway {
 
 // Ordered by severity, so states can be compared.
 enum class State : std::uint8_t { kOk, kWarn, kAlarm };
+
+constexpr const char* to_string(State state) {
+  switch (state) {
+    case State::kWarn:
+      return "WARN";
+    case State::kAlarm:
+      return "ALARM";
+    case State::kOk:
+      break;
+  }
+  return "OK";
+}
 
 // Limits for one metric, in the unit of that metric. The default is no limit.
 struct Limits {
@@ -32,6 +45,24 @@ struct RoiConfig {
   Limits delta;     // °C, hottest pixel above the mean of the reference
   Limits rate;      // °C/min, rise of the hottest pixel
 };
+
+// The limits of an ROI by the names used in the config file and over MQTT.
+struct LimitName {
+  const char* name;
+  Limits RoiConfig::*metric;
+  float Limits::*limit;
+};
+inline constexpr std::array<LimitName, 9> kLimitNames{{
+    {"absolute_warn", &RoiConfig::absolute, &Limits::warn},
+    {"absolute_alarm", &RoiConfig::absolute, &Limits::alarm},
+    {"absolute_hysteresis", &RoiConfig::absolute, &Limits::hysteresis},
+    {"delta_warn", &RoiConfig::delta, &Limits::warn},
+    {"delta_alarm", &RoiConfig::delta, &Limits::alarm},
+    {"delta_hysteresis", &RoiConfig::delta, &Limits::hysteresis},
+    {"rate_warn", &RoiConfig::rate, &Limits::warn},
+    {"rate_alarm", &RoiConfig::rate, &Limits::alarm},
+    {"rate_hysteresis", &RoiConfig::rate, &Limits::hysteresis},
+}};
 
 struct DetectorConfig {
   std::vector<RoiConfig> rois;

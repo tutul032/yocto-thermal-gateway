@@ -55,6 +55,19 @@ class FakeBroker {
   [[nodiscard]] std::uint16_t port() const { return port_; }
   [[nodiscard]] int connects() const { return connects_; }
 
+  [[nodiscard]] int subscribes() const { return subscribes_; }
+
+  // Sends a message to the client, with QoS 0. It must have subscribed.
+  void send(const std::string& topic, const std::string& payload) {
+    std::string body{static_cast<char>(topic.size() / 256), static_cast<char>(topic.size() % 256)};
+    body += topic + payload;
+    std::string packet{0x30};
+    for (std::size_t size = body.size(); packet.size() == 1 || size > 0; size /= 128) {
+      packet += static_cast<char>(size % 128 + (size >= 128 ? 128 : 0));
+    }
+    reply(client_, packet + body);
+  }
+
   struct Message {
     std::string topic;
     std::string payload;
@@ -103,8 +116,10 @@ class FakeBroker {
   void serve() {
     while (wait_readable(listener_)) {
       const int socket = ::accept(listener_, nullptr, nullptr);
+      client_ = socket;
       while (handle_packet(socket)) {
       }
+      client_ = -1;
       ::close(socket);
     }
   }
@@ -148,6 +163,10 @@ class FakeBroker {
         reply(socket, std::string{0x40, 2} + body.substr(topic_size + 2, 2));
         return true;
       }
+      case 8:  // SUBSCRIBE: packet id, topic filter
+        reply(socket, std::string{static_cast<char>(0x90), 3} + body.substr(0, 2) + '\1');
+        ++subscribes_;
+        return true;
       case 12:  // PINGREQ
         reply(socket, {static_cast<char>(0xD0), 0});
         return true;
@@ -161,6 +180,8 @@ class FakeBroker {
   int listener_{-1};
   std::atomic<bool> stop_{false};
   std::atomic<int> connects_{0};
+  std::atomic<int> subscribes_{0};
+  std::atomic<int> client_{-1};
   std::thread thread_;
   std::mutex mutex_;
   std::vector<Message> messages_;

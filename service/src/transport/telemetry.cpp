@@ -1,6 +1,5 @@
 #include "transport/telemetry.hpp"
 
-#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <limits>
@@ -13,18 +12,6 @@ constexpr std::size_t kCellWidth = kFrameWidth / kHeatmapWidth;
 constexpr std::size_t kCellHeight = kFrameHeight / kHeatmapHeight;
 static_assert(kCellWidth * kHeatmapWidth == kFrameWidth);
 static_assert(kCellHeight * kHeatmapHeight == kFrameHeight);
-
-const char* to_string(State state) {
-  switch (state) {
-    case State::kWarn:
-      return "WARN";
-    case State::kAlarm:
-      return "ALARM";
-    case State::kOk:
-      break;
-  }
-  return "OK";
-}
 
 // One decimal. Unlike printf, independent of the locale. JSON has no NaN.
 void append_number(std::string& json, float value) {
@@ -93,17 +80,15 @@ Heatmap make_heatmap(const Frame& frame) {
 std::string build_telemetry(const std::vector<RoiStatus>& rois, const Frame& frame,
                             double frame_rate_hz) {
   std::string json = "{";
-  State worst = State::kOk;
   for (const RoiStatus& roi : rois) {
     append_known(json, roi.name, "_max", roi.max);
     append_known(json, roi.name, "_mean", roi.mean);
     append_known(json, roi.name, "_deltaT", roi.delta);
     append_known(json, roi.name, "_rate", roi.rate);
     append_state(json, roi.name, "_state", roi.state);
-    worst = std::max(worst, roi.state);
   }
   // No underscore in these keys, so no ROI name can collide with them.
-  append_state(json, "", "state", worst);
+  append_state(json, "", "state", overall_state(rois));
   append_known(json, "", "frameRate", static_cast<float>(frame_rate_hz));
   append_key(json, "", "heatmap");
   char separator = '[';

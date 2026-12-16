@@ -107,4 +107,51 @@ TEST(MqttClient, WrongTokenIsReportedAndIsNotAConnection) {
   EXPECT_EQ(log.find("wrong"), std::string::npos) << "the token is in the log";
 }
 
+TEST(MqttClient, SubscribesAfterEachConnectAndReceivesInOrder) {
+  FakeBroker broker{"token"};
+  broker.start();
+  MqttClient client{config_for(broker, "token"), "requests/+"};
+  int connects = 0;
+  const auto poll = [&] { connects += client.poll(MqttClient::Clock::now()) ? 1 : 0; };
+  gateway::MqttMessage message;
+  for (int round = 1; round <= 2; ++round) {
+    ASSERT_TRUE(wait_for([&] { return broker.subscribes() == round; }, poll));
+    EXPECT_FALSE(client.receive(message));
+    const std::string long_payload(1000, 'x');
+    broker.send("requests/1", long_payload);
+    broker.send("requests/2", "");
+    ASSERT_TRUE(wait_for([&] { return client.receive(message); }, poll));
+    EXPECT_EQ(message.topic, "requests/1");
+    EXPECT_EQ(message.payload, long_payload);
+    ASSERT_TRUE(wait_for([&] { return client.receive(message); }, poll));
+    EXPECT_EQ(message.topic, "requests/2");
+    EXPECT_EQ(message.payload, "");
+    broker.stop();
+    ASSERT_TRUE(wait_for([&] { return !client.connected(); }, poll));
+    broker.start();
+  }
+  EXPECT_EQ(connects, 2);
+}
+
+TEST(MqttClient, DropsMessagesWhenTooManyAreWaiting) {
+  FakeBroker broker{"token"};
+  broker.start();
+  MqttClient client{config_for(broker, "token"), "requests/+"};
+  const auto poll = [&] { client.poll(MqttClient::Clock::now()); };
+  ASSERT_TRUE(wait_for([&] { return broker.subscribes() == 1; }, poll));
+  testing::internal::CaptureStderr();
+  for (std::size_t i = 0; i < MqttClient::kMaxWaiting + 5; ++i) {
+    broker.send("requests/1", std::to_string(i));
+  }
+  std::this_thread::sleep_for(milliseconds{500});
+  const std::string log = testing::internal::GetCapturedStderr();
+  EXPECT_NE(log.find("one dropped"), std::string::npos);
+  gateway::MqttMessage message;
+  for (std::size_t i = 0; i < MqttClient::kMaxWaiting; ++i) {
+    ASSERT_TRUE(client.receive(message));
+    EXPECT_EQ(message.payload, std::to_string(i));
+  }
+  EXPECT_FALSE(client.receive(message));
+}
+
 }  // namespace
