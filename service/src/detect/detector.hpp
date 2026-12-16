@@ -32,6 +32,9 @@ struct RoiStatus {
   State rate_state{State::kOk};
 };
 
+// The worst state of all ROIs, OK if there is none.
+State overall_state(const std::vector<RoiStatus>& rois);
+
 // Finds hotspots in thermal frames. Not thread-safe: call process() and
 // configure() from the same thread.
 class Detector {

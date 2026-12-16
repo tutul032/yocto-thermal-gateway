@@ -85,23 +85,7 @@ void set_detector(DetectorConfig& detector, std::string_view key, std::string_vi
   }
 }
 
-// "warn", "alarm" or "hysteresis"
-void set_limit(Limits& limits, std::string_view key, std::string_view value) {
-  if (key == "warn") {
-    limits.warn = to_number<float>(value);
-  } else if (key == "alarm") {
-    limits.alarm = to_number<float>(value);
-  } else if (key == "hysteresis") {
-    limits.hysteresis = to_number<float>(value);
-  } else {
-    unknown_key();
-  }
-}
-
 void set_roi(RoiConfig& roi, std::string_view key, std::string_view value) {
-  const auto split = key.find('_');
-  const std::string_view metric = key.substr(0, split);
-  const std::string_view limit = split == std::string_view::npos ? "" : key.substr(split + 1);
   if (key == "col") {
     roi.col = to_number<std::size_t>(value);
   } else if (key == "row") {
@@ -112,12 +96,11 @@ void set_roi(RoiConfig& roi, std::string_view key, std::string_view value) {
     roi.height = to_number<std::size_t>(value);
   } else if (key == "reference") {
     roi.reference = value;
-  } else if (metric == "absolute") {
-    set_limit(roi.absolute, limit, value);
-  } else if (metric == "delta") {
-    set_limit(roi.delta, limit, value);
-  } else if (metric == "rate") {
-    set_limit(roi.rate, limit, value);
+  } else if (const auto* const limit =
+                 std::find_if(kLimitNames.begin(), kLimitNames.end(),
+                              [&](const LimitName& entry) { return key == entry.name; });
+             limit != kLimitNames.end()) {
+    roi.*(limit->metric).*(limit->limit) = to_number<float>(value);
   } else {
     unknown_key();
   }
