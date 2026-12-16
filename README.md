@@ -7,26 +7,58 @@ thermal sensor, detects hotspots per region and reports them to ThingsBoard over
 MQTT. The target board is a Raspberry Pi 3B; until the hardware is here,
 everything runs simulated in QEMU or on the host.
 
-**Status:** skeleton. The image boots, and the service only prints its version.
-It is not part of the image yet.
+**Status:** the service detects hotspots in simulated frames and sends telemetry
+to ThingsBoard. It runs on the host and is not part of the image yet.
 
 | Path | Content |
 | --- | --- |
 | `kas/` | Build configuration: `base.yml`, one file per machine, `base.lock.yml` |
 | `meta-thermal-gateway/` | Yocto layer (no recipes yet) |
 | `service/` | C++17 service and tests |
-| `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md) |
+| `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md), [telemetry](docs/telemetry.md) |
 
 ## Service on the host
 
-Needs CMake 3.22+, Ninja and a C++17 compiler. If GoogleTest is not installed,
-CMake downloads it.
+Needs CMake 3.22+, Ninja, a C++17 compiler and Paho MQTT. If GoogleTest is not
+installed, CMake downloads it. On Ubuntu:
+
+```sh
+sudo apt install libpaho-mqttpp-dev libpaho-mqtt-dev libssl-dev
+```
+
+All three are needed: `libpaho-mqttpp-dev` does not install the other two.
 
 ```sh
 cmake -S service -B build-host -G Ninja && cmake --build build-host
 ctest --test-dir build-host --output-on-failure
-./build-host/thermal-gateway
 ```
+
+### Run it with ThingsBoard
+
+1. In ThingsBoard, create the device `thermal-gw-01` and copy its access token.
+2. Put the token in `service/config/gateway.local.conf`. Git ignores this file:
+
+   ```ini
+   [mqtt]
+   token = <access token>
+   ```
+
+3. Start the service, and stop it with `Ctrl-C`:
+
+   ```sh
+   ./build-host/thermal-gateway --config service/config/gateway.conf
+   ```
+
+The values appear in ThingsBoard under *Latest telemetry* of the device.
+`gateway.local.conf` can override any setting of `gateway.conf`, for example to
+simulate a hotspot:
+
+```ini
+[source]
+scenario = cabinet_terminal_hotspot
+```
+
+Without `--config`, the service reads `/etc/thermal-gateway/gateway.conf`.
 
 ### Static analysis
 

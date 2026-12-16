@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Paho MQTT
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libpaho-mqttpp-dev libpaho-mqtt-dev libssl-dev
       - name: Build
         run: cmake -S service -B build-host -G Ninja && cmake --build build-host
       - name: Test
@@ -32,8 +34,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install cppcheck
-        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends cppcheck
+      - name: Install cppcheck and Paho MQTT
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends cppcheck libpaho-mqttpp-dev libpaho-mqtt-dev libssl-dev
       - name: cppcheck
         run: cppcheck --project=cppcheck.cppcheck --enable=warning,style,performance,portability --std=c++17 --error-exitcode=1
       - name: Configure (generates compile_commands.json for clang-tidy)
