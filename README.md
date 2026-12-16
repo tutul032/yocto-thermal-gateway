@@ -8,12 +8,13 @@ MQTT. The target board is a Raspberry Pi 3B; until the hardware is here,
 everything runs simulated in QEMU or on the host.
 
 **Status:** the service detects hotspots in simulated frames and sends telemetry
-to ThingsBoard, which can also control it. It runs on the host or in Docker and is not part of the image yet.
+to ThingsBoard, which can also control it. It runs on
+the host, in Docker and in the Yocto image for QEMU.
 
 | Path | Content |
 | --- | --- |
 | `kas/` | Build configuration: `base.yml`, one file per machine, `base.lock.yml` |
-| `meta-thermal-gateway/` | Yocto layer (no recipes yet) |
+| `meta-thermal-gateway/` | [Yocto layer](meta-thermal-gateway/README.md): service recipe and image |
 | `service/` | C++17 service and tests |
 | `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md), [telemetry](docs/telemetry.md), [remote control](docs/rpc.md) |
 | `scripts/` | `tb-rpc.sh`: control the service through ThingsBoard |
@@ -124,9 +125,13 @@ that they survive deleting `build/`:
 
 ```sh
 export DL_DIR=~/dev/yocto-cache/downloads SSTATE_DIR=~/dev/yocto-cache/sstate
-kas build kas/qemuarm64.yml         # QEMU
-kas build kas/raspberrypi3-64.yml   # Raspberry Pi 3B
+kas build kas/qemuarm64.yml         # QEMU: thermal-gateway-image
+kas build kas/raspberrypi3-64.yml   # Raspberry Pi 3B: core-image-minimal so far
 ```
+
+`thermal-gateway-image` starts the service with systemd as the user
+`thermal-gateway`. Its config is in `/etc/thermal-gateway/`; in QEMU the broker is
+the host, `10.0.2.2`.
 
 kas clones the upstream layers into `layers/` (not committed). The hash
 equivalence database is stored in `SSTATE_DIR` too, which must not be on NFS.
@@ -134,13 +139,13 @@ equivalence database is stored in `SSTATE_DIR` too, which must not be on NFS.
 ### Boot in QEMU
 
 ```sh
-kas shell kas/qemuarm64.yml -c "runqemu qemuarm64 nographic slirp snapshot"
+kas shell kas/qemuarm64.yml -c "runqemu qemuarm64 thermal-gateway-image nographic slirp snapshot"
 ```
 
 | Option | Meaning |
 | --- | --- |
 | `nographic` | Serial console in this terminal. Quit with `Ctrl-A X`. |
-| `slirp` | User-mode network, no root needed. The guest reaches the host at `10.0.2.2`. |
+| `slirp` | User-mode network, no root needed. The guest reaches the host at `10.0.2.2`, the host reaches SSH in the guest at port 2222. |
 | `snapshot` | Writes go to a temporary copy, so **all changes in the guest are lost when QEMU stops**. |
 
 `snapshot` is required here. The root filesystem is built as `.ext4.zst`, and
@@ -149,14 +154,50 @@ snapshot mode". To keep changes between boots, decompress the image and boot
 that copy instead (`-f` is needed because the file is a symlink):
 
 ```sh
-zstd -df build/tmp/deploy/images/qemuarm64/core-image-minimal-qemuarm64.rootfs.ext4.zst
-kas shell kas/qemuarm64.yml -c "runqemu qemuarm64 ext4 nographic slirp"
+zstd -df build/tmp/deploy/images/qemuarm64/thermal-gateway-image-qemuarm64.rootfs.ext4.zst
+kas shell kas/qemuarm64.yml -c "runqemu qemuarm64 thermal-gateway-image ext4 nographic slirp"
 ```
 
 Decompress again after rebuilding the image; this discards the kept changes.
 
 The QEMU image logs in as root without a password. It is for development only;
 this setting is not in the Raspberry Pi configuration.
+
+### Connect it to ThingsBoard
+
+The image does not contain the access token, so that it cannot leak through the
+image or the shared build cache. Without the token, systemd skips the service.
+Copy it to the running system once, from the same file as
+[on the host](#run-it-with-thingsboard):
+
+```sh
+gw() { ssh -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@localhost "$@"; }
+gw 'cat > /etc/thermal-gateway/gateway.local.conf' < service/config/gateway.local.conf
+gw systemctl restart thermal-gateway
+gw systemctl status thermal-gateway
+```
+
+After a crash or `kill -9`, systemd restarts the service in about 2 s. A plain
+`kill` is a normal stop and does not restart it.
+
+With `snapshot`, the token is lost when QEMU stops. In the decompressed image it
+stays, and the service starts with each boot. Stop the service on the host first:
+two services with the same token send their values to the same device.
+
+### Check the layer
+
+`yocto-check-layer` needs a build folder of its own, because it adds the layers
+itself. Run `kas build` first, which downloads them. The check takes about half
+an hour; delete `build-check/` afterwards.
+
+```sh
+(
+  export BITBAKEDIR=$PWD/layers/bitbake
+  . layers/openembedded-core/oe-init-build-env build-check
+  yocto-check-layer ../meta-thermal-gateway --no-auto-dependency \
+    --dependency ../layers/meta-openembedded/meta-oe
+)
+```
 
 ### Update the upstream layers
 
