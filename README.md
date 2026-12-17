@@ -9,7 +9,8 @@ everything runs simulated in QEMU or on the host.
 
 **Status:** the service detects hotspots in simulated frames and sends telemetry
 to ThingsBoard, which can also control it. It runs on
-the host, in Docker and in the Yocto image for QEMU.
+the host, in Docker and in the Yocto image for QEMU, where a local Mosquitto
+keeps the telemetry while ThingsBoard cannot be reached.
 
 | Path | Content |
 | --- | --- |
@@ -130,8 +131,10 @@ kas build kas/raspberrypi3-64.yml   # Raspberry Pi 3B: core-image-minimal so far
 ```
 
 `thermal-gateway-image` starts the service with systemd as the user
-`thermal-gateway`. Its config is in `/etc/thermal-gateway/`; in QEMU the broker is
-the host, `10.0.2.2`.
+`thermal-gateway`. Its config is in `/etc/thermal-gateway/`. The service publishes
+to Mosquitto on the gateway, and a bridge of Mosquitto forwards the messages to
+ThingsBoard: in QEMU to the host, `10.0.2.2:1883`. See
+[Offline operation](#offline-operation).
 
 kas clones the upstream layers into `layers/` (not committed). The hash
 equivalence database is stored in `SSTATE_DIR` too, which must not be on NFS.
@@ -166,23 +169,59 @@ this setting is not in the Raspberry Pi configuration.
 ### Connect it to ThingsBoard
 
 The image does not contain the access token, so that it cannot leak through the
-image or the shared build cache. Without the token, systemd skips the service.
-Copy it to the running system once, from the same file as
-[on the host](#run-it-with-thingsboard):
+image or the shared build cache. Without the token, the service runs and publishes
+to the local broker, but nothing reaches ThingsBoard. The token belongs to the
+bridge: copy it to the running system once, from the same file as
+[on the host](#run-it-with-thingsboard), into a file only root can read:
 
 ```sh
 gw() { ssh -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@localhost "$@"; }
-gw 'cat > /etc/thermal-gateway/gateway.local.conf' < service/config/gateway.local.conf
-gw systemctl restart thermal-gateway
-gw systemctl status thermal-gateway
+sed -n 's/^token *= *//p' service/config/gateway.local.conf |
+  gw 'umask 077 && cat > /etc/mosquitto/thingsboard-token'
+gw systemctl restart mosquitto
+gw journalctl -u mosquitto -b --no-pager
 ```
+
+The log shows `bridge-config: bridge to ThingsBoard set up` and then
+`Connecting bridge thingsboard`. The service needs no token on the gateway;
+`/etc/thermal-gateway/gateway.local.conf` can still override its other settings.
 
 After a crash or `kill -9`, systemd restarts the service in about 2 s. A plain
 `kill` is a normal stop and does not restart it.
 
 With `snapshot`, the token is lost when QEMU stops. In the decompressed image it
-stays, and the service starts with each boot. Stop the service on the host first:
-two services with the same token send their values to the same device.
+stays, and the bridge connects with each boot. Stop the service on the host first:
+two gateways with the same token send their values to the same device.
+
+### Offline operation
+
+The service on the gateway always has a broker: Mosquitto on `127.0.0.1:1883`,
+reachable only from the gateway itself and without login. The bridge sends
+telemetry, attributes and RPC replies to ThingsBoard and RPC requests back, all
+with QoS 1.
+
+- **ThingsBoard unreachable:** the service and local subscribers carry on. The
+  bridge queues the messages for ThingsBoard, up to 24 h of telemetry or 32 MiB,
+  and tries again after 1 to 15 s.
+- **ThingsBoard back:** the bridge reconnects and sends the queue in order. Each
+  telemetry message has the time of its measurement, so ThingsBoard fills the gap
+  in the history instead of showing it all at the time of arrival.
+- **Restart of Mosquitto or of the gateway:** the queue is kept in
+  `/var/lib/mosquitto/`. It is saved at each stop and every 5 minutes.
+- **RPC:** requests made while ThingsBoard cannot reach the gateway fail with a
+  timeout, as before.
+
+Watch it on the gateway:
+
+```sh
+gw "mosquitto_sub -v -t 'v1/devices/me/#'"                     # what the service sends
+gw "mosquitto_sub -v -t '\$SYS/broker/connection/+/state' -C 1"  # bridge: 1 connected, 0 not
+```
+
+The settings are in `/etc/mosquitto/thermal-gateway.conf` and
+`/etc/mosquitto/thingsboard-bridge.conf`; restart Mosquitto after a change. The
+service on the host and in Docker still connects to ThingsBoard directly and
+drops telemetry while it cannot.
 
 ### Check the layer
 
@@ -195,7 +234,9 @@ an hour; delete `build-check/` afterwards.
   export BITBAKEDIR=$PWD/layers/bitbake
   . layers/openembedded-core/oe-init-build-env build-check
   yocto-check-layer ../meta-thermal-gateway --no-auto-dependency \
-    --dependency ../layers/meta-openembedded/meta-oe
+    --dependency ../layers/meta-openembedded/meta-oe \
+      ../layers/meta-openembedded/meta-python \
+      ../layers/meta-openembedded/meta-networking
 )
 ```
 

@@ -20,7 +20,9 @@ namespace gateway {
 struct MqttConfig {
   std::string host;
   std::uint16_t port{1883};
-  std::string token;  // ThingsBoard access token, sent as the user name
+  // ThingsBoard access token, sent as the user name. Empty: no user name, for
+  // the local broker on the gateway.
+  std::string token;
 
   // The longest wait plus the connect timeout (5 s) stays below 30 s, the time
   // in which the service has to be back after a broker restart.

@@ -1,0 +1,39 @@
+#!/bin/sh
+# Writes the bridge to ThingsBoard for mosquitto: the template with the access
+# token. Runs as root before mosquitto starts, so that only root needs to be able
+# to read the token. Without a valid token there is no bridge: the broker still
+# serves the gateway, and nothing leaves it.
+set -eu
+
+template=/etc/mosquitto/thingsboard-bridge.conf
+token_file=/etc/mosquitto/thingsboard-token
+out_dir=/run/mosquitto/conf.d
+out=$out_dir/thingsboard-bridge.conf
+
+# Busybox has no install(1).
+umask 027
+mkdir -p "$out_dir"
+chgrp mosquitto "$out_dir"
+chmod 0750 "$out_dir"
+rm -f "$out"
+
+if [ ! -s "$token_file" ]; then
+    echo "bridge-config: no $token_file, so no bridge to ThingsBoard" >&2
+    exit 0
+fi
+# The first line, without spaces around it. Never print the token.
+token=$(sed -n '1{s/^[[:space:]]*//;s/[[:space:]]*$//;p;}' "$token_file")
+case $token in
+    '' | *[!!-~]*)  # empty, or a character that is a space or not printable ASCII
+        echo "bridge-config: the first line of $token_file must be the access token alone, so no bridge to ThingsBoard" >&2
+        exit 0
+        ;;
+esac
+
+{
+    cat "$template"
+    printf '\nremote_username %s\n' "$token"
+} > "$out.new"
+chgrp mosquitto "$out.new"
+mv "$out.new" "$out"
+echo "bridge-config: bridge to ThingsBoard set up" >&2

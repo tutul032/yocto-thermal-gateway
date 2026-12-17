@@ -101,4 +101,10 @@ std::string build_telemetry(const std::vector<RoiStatus>& rois, const Frame& fra
   return json;
 }
 
+std::string with_timestamp(const std::string& values, std::chrono::system_clock::time_point time) {
+  const auto ms =
+      std::chrono::duration_cast<std::chrono::milliseconds>(time.time_since_epoch()).count();
+  return "{\"ts\":" + std::to_string(ms) + ",\"values\":" + values + "}";
+}
+
 }  // namespace gateway

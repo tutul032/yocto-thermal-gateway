@@ -20,7 +20,9 @@ struct GatewayConfig {
 
 // Reads `file`, then the file next to it with ".local" before the extension if
 // there is one (gateway.conf, gateway.local.conf). Settings in the local file
-// win; it holds the access token and is not in git.
+// win; it holds the access token, if any, and is not in git. Without a token
+// the service connects without a user name, as to the local broker on the
+// gateway.
 // Throws std::runtime_error, also if a required setting is missing. Messages
 // name the file and line, but never a value, which could be the token.
 GatewayConfig load_config(const std::filesystem::path& file);

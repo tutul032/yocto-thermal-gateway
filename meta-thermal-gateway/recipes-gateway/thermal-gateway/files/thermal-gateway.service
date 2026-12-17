@@ -2,9 +2,8 @@
 Description=Thermal hotspot edge gateway
 Documentation=https://github.com/tutul032/yocto-thermal-gateway
 # No wait for the network: the service connects as soon as the broker answers.
-After=network.target
-# The access token is not part of the image. Without it there is nothing to do.
-ConditionPathExists=/etc/thermal-gateway/gateway.local.conf
+# On the gateway that is the local mosquitto, which needs no access token.
+After=network.target mosquitto.service
 # Never give up restarting.
 StartLimitIntervalSec=0
 

@@ -68,6 +68,16 @@ TEST(MqttClient, ConnectsWithTheTokenAndPublishes) {
   EXPECT_EQ(broker.messages().at(0).payload, "{\"a\":1}");
 }
 
+// The local broker on the gateway needs no login.
+TEST(MqttClient, ConnectsWithoutUserNameIfThereIsNoToken) {
+  FakeBroker broker{""};
+  broker.start();
+  MqttClient client{config_for(broker, "")};
+  const auto poll = [&] { client.poll(MqttClient::Clock::now()); };
+  ASSERT_TRUE(wait_for([&] { return client.connected(); }, poll));
+  EXPECT_EQ(broker.connects(), 1);
+}
+
 TEST(MqttClient, ReconnectsEachTimeTheBrokerRestarts) {
   FakeBroker broker{"token"};
   broker.start();

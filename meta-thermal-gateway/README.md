@@ -9,6 +9,7 @@ Yocto layer for the thermal hotspot edge gateway. Compatible with Yocto 6.0
 | --- | --- |
 | `openembedded-core` (`meta`) | Base system |
 | `meta-openembedded` (`meta-oe`) | `paho-mqtt-cpp`, `nlohmann-json` |
+| `meta-openembedded` (`meta-networking`, and `meta-python` for it) | `mosquitto` |
 
 The distro must use systemd.
 
@@ -17,7 +18,8 @@ The distro must use systemd.
 | Recipe | Content |
 | --- | --- |
 | `thermal-gateway` | The service, its systemd unit and `/etc/thermal-gateway/gateway.conf` |
-| `thermal-gateway-image` | `core-image-minimal` with the service and the SSH server Dropbear |
+| `thermal-gateway-broker` | Config of Mosquitto as the local broker, with a bridge to ThingsBoard |
+| `thermal-gateway-image` | `core-image-minimal` with the service, Mosquitto with its clients, and the SSH server Dropbear |
 
 The recipe builds the service from `../service`, so the layer works only inside
 this repository.
@@ -26,10 +28,16 @@ this repository.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `THERMAL_GATEWAY_BROKER` | `127.0.0.1` | MQTT broker in the installed `gateway.conf` |
+| `THERMAL_GATEWAY_BROKER` | `127.0.0.1` | MQTT broker in the installed `gateway.conf`: the local Mosquitto |
+| `THERMAL_GATEWAY_THINGSBOARD` | none, required | MQTT address of ThingsBoard for the bridge, `host:port` |
 
-The ThingsBoard access token is never part of the build. Copy it to the device as
-described in the [README of the repository](../README.md#connect-it-to-thingsboard).
+The ThingsBoard access token is never part of the build. The bridge reads it on
+the device from `/etc/mosquitto/thingsboard-token`, see the
+[README of the repository](../README.md#connect-it-to-thingsboard).
+
+`thermal-gateway-broker` does not change the `mosquitto` recipe. A systemd drop-in
+starts Mosquitto with `/etc/mosquitto/thermal-gateway.conf` and first writes the
+bridge with the token to `/run/mosquitto/conf.d/`.
 
 ## Maintainer and patches
 

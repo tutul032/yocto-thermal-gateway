@@ -125,13 +125,16 @@ void MqttClient::check_subscription() {
 
 void MqttClient::start_connecting(Clock::time_point now) {
   try {
-    connecting_ = client_->connect(mqtt::connect_options_builder{}
-                                       .mqtt_version(MQTTVERSION_3_1_1)
-                                       .user_name(config_.token)
-                                       .clean_session(true)
-                                       .connect_timeout(kConnectTimeout)
-                                       .keep_alive_interval(kKeepAlive)
-                                       .finalize());
+    mqtt::connect_options_builder options;
+    options.mqtt_version(MQTTVERSION_3_1_1)
+        .clean_session(true)
+        .connect_timeout(kConnectTimeout)
+        .keep_alive_interval(kKeepAlive);
+    // No token: the local broker on the gateway, which needs no login.
+    if (!config_.token.empty()) {
+      options.user_name(config_.token);
+    }
+    connecting_ = client_->connect(options.finalize());
   } catch (const mqtt::exception& error) {
     retry_later(now, error.what());
   }

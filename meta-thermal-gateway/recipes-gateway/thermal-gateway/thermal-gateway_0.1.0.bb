@@ -25,8 +25,8 @@ inherit cmake systemd useradd
 # The tests run on the host.
 EXTRA_OECMAKE = "-DBUILD_TESTING=OFF"
 
-# MQTT broker in the installed gateway.conf. gateway.local.conf on the device can
-# override it.
+# MQTT broker in the installed gateway.conf: by default the local mosquitto of
+# thermal-gateway-broker. gateway.local.conf on the device can override it.
 THERMAL_GATEWAY_BROKER ?= "127.0.0.1"
 
 SYSTEMD_SERVICE:${PN} = "thermal-gateway.service"

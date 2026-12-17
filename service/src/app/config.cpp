@@ -200,7 +200,6 @@ GatewayConfig load_config(const std::filesystem::path& file) {
   };
   require(!config.mqtt.host.empty(), "[mqtt] host is missing");
   require(config.mqtt.port != 0, "[mqtt] port must not be 0");
-  require(!config.mqtt.token.empty(), "[mqtt] token is missing, set it in " + local.string());
   require(config.publish_period >= std::chrono::seconds{1}, "[mqtt] period_s must be at least 1");
   require(!config.detector.rois.empty(), "no [roi <name>] section");
   return config;
