@@ -14,10 +14,10 @@ keeps the telemetry while ThingsBoard cannot be reached.
 
 | Path | Content |
 | --- | --- |
-| `kas/` | Build configuration: `base.yml`, one file per machine, `base.lock.yml` |
+| `kas/` | Build configuration: `base.yml`, one file per machine, `base.lock.yml`, `cve.yml` for the CVE check |
 | `meta-thermal-gateway/` | [Yocto layer](meta-thermal-gateway/README.md): service recipe and image |
 | `service/` | C++17 service and tests |
-| `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md), [telemetry](docs/telemetry.md), [remote control](docs/rpc.md) |
+| `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md), [telemetry](docs/telemetry.md), [remote control](docs/rpc.md), [CVE report](docs/cve-report-2026-12-17.md) |
 | `scripts/` | `tb-rpc.sh`: control the service through ThingsBoard |
 | `docker/` | Dockerfile and compose file to run the service in a container |
 
@@ -223,6 +223,43 @@ The settings are in `/etc/mosquitto/thermal-gateway.conf` and
 service on the host and in Docker still connects to ThingsBoard directly and
 drops telemetry while it cannot.
 
+### SBOM and CVE check
+
+Each build of an image also writes its software bill of materials (SBOM) in
+SPDX 3.0 next to the image:
+
+```text
+build/tmp/deploy/images/qemuarm64/thermal-gateway-image-qemuarm64.rootfs.spdx.json
+```
+
+It lists every package in the image with its version, license, package URL and
+CPE, the recipes and sources it was built from, and the CVEs that Yocto already
+knows to be fixed or not applicable. The SBOM of each recipe is in
+`build/tmp/deploy/spdx/`. Neither is committed.
+
+The CVE check compares the SBOM with the current CVE List and NVD databases,
+using `sbom-cve-check` from Yocto 6.0:
+
+```sh
+kas build kas/qemuarm64.yml:kas/cve.yml
+```
+
+It fetches the latest revision of both databases (about 850 MB, shallow clones),
+so it needs the network and gives a different answer on different days. That is
+why it is not part of the normal build. Its reports are in
+`build/tmp/deploy/images/qemuarm64/`:
+
+| File | Content |
+| --- | --- |
+| `thermal-gateway-image-qemuarm64.rootfs.cve.txt` | Summary for people |
+| `thermal-gateway-image-qemuarm64.rootfs.sbom-cve-check.yocto.json` | Each package with its CVEs and their status, in the format of the old `cve-check` |
+| `thermal-gateway-image-qemuarm64.rootfs.sbom-cve-check.spdx.json` | The SBOM with the result as VEX data |
+
+With `kas/cve.yml`, the image files are named `…rootfs-cve-check.*` instead of
+carrying the build time, and the names above are links to them. The results are
+summarised with their date in `docs/`, see
+[CVE report 2026-12-17](docs/cve-report-2026-12-17.md).
+
 ### Check the layer
 
 `yocto-check-layer` needs a build folder of its own, because it adds the layers
@@ -248,6 +285,26 @@ the latest commits of the branches, rebuild, test and commit the changed file:
 ```sh
 kas lock --update kas/base.yml
 ```
+
+## Cyber Resilience Act
+
+The EU Cyber Resilience Act (Regulation (EU) 2024/2847) sets security
+requirements for products with digital elements sold in the EU. Manufacturers
+have had to report actively exploited vulnerabilities since 11 September 2026;
+all other obligations apply from 11 December 2027. This gateway is a
+development project and is not on the market, but it is built so that the
+following requirements can be met:
+
+| Requirement | Here |
+| --- | --- |
+| SBOM in a machine-readable format | SPDX 3.0 for each image build, see [SBOM and CVE check](#sbom-and-cve-check) |
+| Identify and document vulnerabilities | `sbom-cve-check` against CVE List and NVD; dated summaries in `docs/` |
+| Policy for coordinated disclosure | [SECURITY.md](SECURITY.md) |
+| Secure by default | Service as a user without rights; no token in the image; broker only on `127.0.0.1` |
+
+Still missing for a product on the market: a defined support period, signed
+and verified updates in the field, a vulnerability check at regular intervals,
+and an image for the real board without the development login of the QEMU image.
 
 ## License
 
