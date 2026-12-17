@@ -1,0 +1,27 @@
+# CVE check of the image SBOM with sbom-cve-check (Yocto 6.0). Add it to a
+# machine file:
+#   kas build kas/qemuarm64.yml:kas/cve.yml
+# Not part of the normal build: the CVE databases are fetched at their latest
+# revision (AUTOREV), so this needs the network and is not reproducible.
+header:
+  version: 19
+
+local_conf_header:
+  cve: |
+    # Adds sbom-cve-check to IMAGE_CLASSES, the latest CVE List and NVD
+    # databases, and all VEX data in the SPDX SBOM.
+    OE_FRAGMENTS += "core/yocto/sbom-cve-check"
+    # Also a human-readable summary, <image>.cve.txt
+    SBOM_CVE_CHECK_EXPORT_VARS:append = " SBOM_CVE_CHECK_EXPORT_SUMMARY"
+    # A fixed suffix instead of the build time in the names of the image files.
+    # sbom-cve-check looks for <IMAGE_NAME>.spdx.json with the time of its own
+    # run, which differs from the time in the name of an image SBOM from an
+    # earlier build. It runs again whenever the databases change, so this would
+    # happen on every later check. An empty suffix breaks the image symlinks.
+    IMAGE_VERSION_SUFFIX = "-cve-check"
+    # Only the latest commit of the databases, not their history of several GB.
+    # Bitbake fetches shallow only if DL_DIR has no full clone of them.
+    BB_GIT_SHALLOW:pn-sbom-cve-check-update-cvelist-native = "1"
+    BB_GIT_SHALLOW_DEPTH:pn-sbom-cve-check-update-cvelist-native = "1"
+    BB_GIT_SHALLOW:pn-sbom-cve-check-update-nvd-native = "1"
+    BB_GIT_SHALLOW_DEPTH:pn-sbom-cve-check-update-nvd-native = "1"

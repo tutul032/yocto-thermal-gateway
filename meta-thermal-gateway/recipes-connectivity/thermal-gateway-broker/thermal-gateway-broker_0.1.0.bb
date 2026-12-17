@@ -7,6 +7,10 @@ SECTION = "console/network"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
 
+# CPE in the SBOM with a vendor: without one, the CVE check would match CVEs of
+# any product of the same name.
+CVE_PRODUCT = "tutul032:thermal-gateway-broker"
+
 SRC_URI = " \
     file://thermal-gateway.conf \
     file://thingsboard-bridge.conf \
