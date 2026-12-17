@@ -7,13 +7,11 @@ header:
 machine: qemuarm64
 
 target:
-  - core-image-minimal
-  - mosquitto
-  - paho-mqtt-cpp
-  - nlohmann-json
-  - googletest
+  - thermal-gateway-image
 
 local_conf_header:
   qemu-dev: |
     # dev image only: passwordless root (never for a real device)
-    EXTRA_IMAGE_FEATURES += "allow-empty-password allow-root-login empty-root-password serial-autologin-root ssh-server-dropbear"
+    EXTRA_IMAGE_FEATURES += "allow-empty-password allow-root-login empty-root-password serial-autologin-root"
+    # The host, as seen from QEMU with slirp. ThingsBoard runs there.
+    THERMAL_GATEWAY_BROKER = "10.0.2.2"
