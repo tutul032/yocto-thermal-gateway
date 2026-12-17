@@ -147,9 +147,14 @@ class FakeBroker {
       return false;
     }
     switch (static_cast<unsigned char>(head[0]) >> 4U) {
-      case 1: {  // CONNECT: 10 bytes fixed, client id, user name
+      case 1: {  // CONNECT: 10 bytes fixed, client id, user name if flag 0x80 is set
+        constexpr unsigned kUserNameFlag = 0x80U;
+        const bool has_user = (static_cast<unsigned char>(body[7]) & kUserNameFlag) != 0;
         const std::size_t user_at = 12 + length_at(body, 10);
-        const bool ok = body.substr(user_at + 2, length_at(body, user_at)) == accepted_user_;
+        // An empty accepted user means: only without a user name.
+        const bool ok = has_user ? !accepted_user_.empty() &&
+                                       body.substr(user_at + 2, length_at(body, user_at)) == accepted_user_
+                                 : accepted_user_.empty();
         connects_ += ok ? 1 : 0;
         reply(socket, {0x20, 2, 0, static_cast<char>(ok ? 0 : 5)});  // 5: not authorised
         return ok;

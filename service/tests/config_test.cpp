@@ -45,12 +45,12 @@ std::string error_of(const std::string& text) {
   return "no error";
 }
 
-// The shipped file has no token, and its ROIs are the equipment in
-// docs/scenarios.md.
-TEST_F(ConfigFile, ShippedConfigWorksOnceATokenIsSet) {
+// The shipped file has no token, which is right for the local broker on the
+// gateway. Its ROIs are the equipment in docs/scenarios.md.
+TEST_F(ConfigFile, ShippedConfigWorksWithAndWithoutToken) {
   const fs::path file = folder_ / "gateway.conf";
   fs::copy_file(DEFAULT_CONFIG, file);
-  EXPECT_THROW(gateway::load_config(file), std::runtime_error);
+  EXPECT_EQ(gateway::load_config(file).mqtt.token, "");
 
   (void)write("gateway.local.conf", "[mqtt]\ntoken = secret\n");
   const GatewayConfig config = gateway::load_config(file);

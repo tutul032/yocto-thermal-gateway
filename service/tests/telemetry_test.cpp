@@ -72,6 +72,12 @@ TEST(Telemetry, EscapesRoiNames) {
   EXPECT_EQ(json.rfind(R"({"a\"b\\c\u000a_state":"OK",)", 0), 0U) << json;
 }
 
+TEST(Telemetry, TimestampIsInMillisecondsSince1970) {
+  const std::chrono::system_clock::time_point time{std::chrono::milliseconds{1765969200123}};
+  EXPECT_EQ(gateway::with_timestamp(R"({"state":"OK"})", time),
+            R"({"ts":1765969200123,"values":{"state":"OK"}})");
+}
+
 TEST(Heatmap, EachCellIsTheHottestOfItsPixels) {
   Frame frame;
   for (std::size_t i = 0; i < gateway::kFramePixels; ++i) {

@@ -75,7 +75,8 @@ void run_gateway(const GatewayConfig& config, const std::atomic<bool>& stop) {
     if (ok && now >= next_publish) {
       const std::chrono::duration<double> elapsed = now - counting_since;
       mqtt.publish(kTelemetryTopic,
-                   build_telemetry(controller.latest(), frame, frames / elapsed.count()));
+                   with_timestamp(build_telemetry(controller.latest(), frame, frames / elapsed.count()),
+                                  std::chrono::system_clock::now()));
       counting_since = now;
       frames = 0;
       next_publish += config.publish_period;

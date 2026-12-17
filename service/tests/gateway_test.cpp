@@ -43,7 +43,8 @@ TEST(Gateway, PublishesTelemetryEveryPeriod) {
   // Attributes come first, right after the connect.
   EXPECT_EQ(messages[0].topic, "v1/devices/me/attributes");
   EXPECT_EQ(messages[1].topic, "v1/devices/me/telemetry");
-  for (const char* key : {"\"L1_max\":", "\"state\":\"OK\"", "\"frameRate\":", "\"heatmap\":["}) {
+  for (const char* key : {"{\"ts\":", "\"values\":{", "\"L1_max\":", "\"state\":\"OK\"", "\"frameRate\":",
+                          "\"heatmap\":["}) {
     EXPECT_NE(messages[1].payload.find(key), std::string::npos) << key;
   }
 }
@@ -117,7 +118,7 @@ TEST_F(GatewayRpc, SetRoiShowsInTheNextTelemetry) {
   // The next telemetry, whatever it contains.
   double max = 0.0;
   ASSERT_TRUE(wait_for(kTelemetry, [&](const Json& json) {
-    max = json["L1_max"];
+    max = json["values"]["L1_max"];
     return true;
   }));
   EXPECT_NEAR(max, 45.0, 2.0);
@@ -146,7 +147,7 @@ TEST_F(GatewayRpc, SetScenarioKeepsTheFrameRate) {
   seen_ = broker_.message_count();
   double rate = 0.0;
   ASSERT_TRUE(wait_for(kTelemetry, [&](const Json& json) {
-    rate = json["frameRate"];
+    rate = json["values"]["frameRate"];
     return true;
   }));
   EXPECT_NEAR(rate, 4.0, 1.0);
