@@ -7,6 +7,10 @@ LIC_FILES_CHKSUM = "file://${UNPACKDIR}/LICENSE;md5=3b83ef96387f14655fc854ddc3c6
 
 DEPENDS = "paho-mqtt-cpp nlohmann-json"
 
+# CPE in the SBOM with a vendor: without one, the CVE check would match CVEs of
+# any product of the same name.
+CVE_PRODUCT = "tutul032:thermal-gateway"
+
 # The service is in the same repository as this layer. Only what the build needs
 # is listed: service/config can also hold gateway.local.conf with the access
 # token, which must not get into the build.
