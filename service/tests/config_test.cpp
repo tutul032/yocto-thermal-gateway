@@ -96,6 +96,23 @@ TEST_F(ConfigFile, LocalFileOverridesSingleSettings) {
   EXPECT_FLOAT_EQ(config.detector.rois[0].absolute.warn, 60.5F);
 }
 
+TEST_F(ConfigFile, Mlx90640Settings) {
+  const GatewayConfig shipped = gateway::load_config(DEFAULT_CONFIG);
+  EXPECT_EQ(shipped.source.i2c_device, "/dev/i2c-1");
+  EXPECT_EQ(shipped.source.i2c_address, 0x33);
+  EXPECT_DOUBLE_EQ(shipped.source.emissivity, 0.95);
+
+  const fs::path file = write("gateway.conf",
+                              "[mqtt]\nhost = a\n[source]\ntype = mlx90640\ni2c_device = /dev/i2c-3\n"
+                              "i2c_address = 0X32\nemissivity = 0.9\nrate_hz = 8\n[roi x]\n");
+  const GatewayConfig config = gateway::load_config(file);
+  EXPECT_EQ(config.source.type, "mlx90640");
+  EXPECT_EQ(config.source.i2c_device, "/dev/i2c-3");
+  EXPECT_EQ(config.source.i2c_address, 0x32);
+  EXPECT_DOUBLE_EQ(config.source.emissivity, 0.9);
+  EXPECT_DOUBLE_EQ(config.source.rate_hz, 8.0);
+}
+
 TEST_F(ConfigFile, MissingFileOrSettingIsAnError) {
   EXPECT_THROW(gateway::load_config(folder_ / "nothing.conf"), std::runtime_error);
   const std::string complete = "[mqtt]\nhost = a\ntoken = t\n[roi x]\n";
@@ -116,6 +133,10 @@ TEST(Config, ErrorsNameTheLine) {
   EXPECT_EQ(error_of("[mqtt]\nprot = 1\n"), "file:2: prot: unknown setting");
   EXPECT_EQ(error_of("[source]\nprot = 1\n"), "file:2: prot: unknown setting");
   EXPECT_EQ(error_of("[detector]\nprot = 1\n"), "file:2: prot: unknown setting");
+  EXPECT_EQ(error_of("[source]\ni2c_address = 0x78\n"), "file:2: i2c_address: not an I2C address from 0x08 to 0x77");
+  EXPECT_EQ(error_of("[source]\ni2c_address = 0x\n"), "file:2: i2c_address: not an I2C address from 0x08 to 0x77");
+  EXPECT_EQ(error_of("[source]\ni2c_address = 0x3g\n"), "file:2: i2c_address: not an I2C address from 0x08 to 0x77");
+  EXPECT_EQ(error_of("[source]\nemissivity = x\n"), "file:2: emissivity: not a valid number");
   EXPECT_EQ(error_of("[roi x]\nabsolute = 1\n"), "file:2: absolute: unknown setting");
   EXPECT_EQ(error_of("[roi x]\nabsolute_max = 1\n"), "file:2: absolute_max: unknown setting");
   EXPECT_EQ(error_of("[mqt]\n"), "file:1: unknown section");

@@ -61,6 +61,19 @@ void set_mqtt(GatewayConfig& config, std::string_view key, std::string_view valu
   }
 }
 
+// A 7-bit I2C address, decimal or hexadecimal with 0x.
+std::uint8_t to_i2c_address(std::string_view value) {
+  const bool hex = value.size() > 2 && value[0] == '0' && (value[1] == 'x' || value[1] == 'X');
+  const std::string text{hex ? value.substr(2) : value};
+  std::uint8_t address = 0;
+  const char* end = text.data() + text.size();
+  const auto result = std::from_chars(text.data(), end, address, hex ? 16 : 10);
+  if (result.ec != std::errc{} || result.ptr != end || address < 0x08 || address > 0x77) {
+    throw std::runtime_error("not an I2C address from 0x08 to 0x77");
+  }
+  return address;
+}
+
 void set_source(FrameSourceConfig& source, std::string_view key, std::string_view value) {
   if (key == "type") {
     source.type = value;
@@ -70,6 +83,12 @@ void set_source(FrameSourceConfig& source, std::string_view key, std::string_vie
     source.scenario = value;
   } else if (key == "seed") {
     source.seed = to_number<std::uint64_t>(value);
+  } else if (key == "i2c_device") {
+    source.i2c_device = value;
+  } else if (key == "i2c_address") {
+    source.i2c_address = to_i2c_address(value);
+  } else if (key == "emissivity") {
+    source.emissivity = to_number<double>(value);
   } else {
     unknown_key();
   }

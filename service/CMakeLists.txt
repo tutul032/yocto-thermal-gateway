@@ -40,6 +40,9 @@ configure_file(src/app/version.hpp.in generated/app/version.hpp @ONLY)
 
 add_library(gateway_frames STATIC
   src/frames/frame_source_factory.cpp
+  src/frames/i2c_bus.cpp
+  src/frames/mlx90640_calibration.cpp
+  src/frames/mlx90640_source.cpp
   src/frames/replay_source.cpp)
 target_include_directories(gateway_frames PUBLIC src)
 target_link_libraries(gateway_frames PRIVATE gateway_options)

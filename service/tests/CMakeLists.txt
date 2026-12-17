@@ -20,6 +20,9 @@ add_executable(gateway_tests
   detector_scenario_test.cpp
   detector_test.cpp
   gateway_test.cpp
+  mlx90640_calibration_test.cpp
+  mlx90640_dump.cpp
+  mlx90640_source_test.cpp
   mqtt_client_test.cpp
   no_allocation_test.cpp
   replay_source_test.cpp
@@ -30,7 +33,8 @@ target_link_libraries(gateway_tests PRIVATE gateway_app gateway_options nlohmann
 target_compile_definitions(gateway_tests PRIVATE
   EXPECTED_VERSION="${PROJECT_VERSION}"
   DEFAULT_CONFIG="${PROJECT_SOURCE_DIR}/config/gateway.conf"
-  SERVICE_SRC_DIR="${PROJECT_SOURCE_DIR}/src")
+  SERVICE_SRC_DIR="${PROJECT_SOURCE_DIR}/src"
+  MLX90640_DUMP="${CMAKE_CURRENT_SOURCE_DIR}/data/mlx90640_datasheet_example.txt")
 gtest_discover_tests(gateway_tests)
 
 string(REPLACE "." "\\." version_regex "${PROJECT_VERSION}")
