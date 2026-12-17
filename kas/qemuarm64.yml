@@ -13,5 +13,6 @@ local_conf_header:
   qemu-dev: |
     # dev image only: passwordless root (never for a real device)
     EXTRA_IMAGE_FEATURES += "allow-empty-password allow-root-login empty-root-password serial-autologin-root"
-    # The host, as seen from QEMU with slirp. ThingsBoard runs there.
-    THERMAL_GATEWAY_BROKER = "10.0.2.2"
+    # The host, as seen from QEMU with slirp. ThingsBoard runs there; the
+    # bridge of the local mosquitto forwards to it.
+    THERMAL_GATEWAY_THINGSBOARD = "10.0.2.2:1883"
