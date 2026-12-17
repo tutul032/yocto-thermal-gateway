@@ -235,8 +235,8 @@ an hour; delete `build-check/` afterwards.
   . layers/openembedded-core/oe-init-build-env build-check
   yocto-check-layer ../meta-thermal-gateway --no-auto-dependency \
     --dependency ../layers/meta-openembedded/meta-oe \
-    --dependency ../layers/meta-openembedded/meta-python \
-    --dependency ../layers/meta-openembedded/meta-networking
+      ../layers/meta-openembedded/meta-python \
+      ../layers/meta-openembedded/meta-networking
 )
 ```
 
