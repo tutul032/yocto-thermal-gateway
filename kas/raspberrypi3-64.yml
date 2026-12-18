@@ -1,4 +1,6 @@
-# Raspberry Pi 3B: the real gateway board (build only until the hardware is here).
+# Raspberry Pi 3B (64 bit): the gateway image for the real board, with the
+# MLX90640 on I2C bus 1. Built, not yet tested on hardware:
+# docs/hardware-bringup.md
 header:
   version: 19
   includes:
@@ -7,4 +9,26 @@ header:
 machine: raspberrypi3-64
 
 target:
-  - core-image-minimal
+  - thermal-gateway-image
+
+local_conf_header:
+  rpi: |
+    # I2C bus 1 on the GPIO header (SDA pin 3, SCL pin 5): dtparam=i2c_arm=on in
+    # config.txt. The device tree loads the bus driver, but not i2c-dev, which
+    # provides /dev/i2c-1.
+    ENABLE_I2C = "1"
+    KERNEL_MODULE_AUTOLOAD:append = " i2c-dev"
+    # 400 kHz instead of 100 kHz: one subpage of the MLX90640 is 1664 bytes, and
+    # 4 frames/s need 8 subpages/s.
+    RPI_EXTRA_CONFIG = "dtparam=i2c_arm_baudrate=400000"
+    # i2cdetect and i2ctransfer, for the bring-up of the sensor.
+    IMAGE_INSTALL:append = " i2c-tools"
+    # The udev rules of the Raspberry Pi OS, which give /dev/i2c-* to the group
+    # i2c. The machine only recommends them (MACHINE_EXTRA_RRECOMMENDS), and
+    # core-image-minimal does not install those.
+    IMAGE_INSTALL:append = " udev-rules-rpi"
+    # The service reads the MLX90640 instead of simulated frames.
+    THERMAL_GATEWAY_SOURCE = "mlx90640"
+    # MQTT address of ThingsBoard for the bridge. Change it on the device in
+    # /etc/mosquitto/thingsboard-bridge.conf if it differs.
+    THERMAL_GATEWAY_THINGSBOARD = "thingsboard.local:1883"

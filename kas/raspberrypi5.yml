@@ -1,0 +1,9 @@
+# Raspberry Pi 5: the same image and settings as kas/raspberrypi3-64.yml for
+# the newer board. Build-only: never run on hardware, see
+# docs/hardware-bringup.md. The header pins 3 and 5 are I2C bus 1 here too.
+header:
+  version: 19
+  includes:
+    - kas/raspberrypi3-64.yml
+
+machine: raspberrypi5

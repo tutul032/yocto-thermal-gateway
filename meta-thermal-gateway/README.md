@@ -30,6 +30,10 @@ this repository.
 | --- | --- | --- |
 | `THERMAL_GATEWAY_BROKER` | `127.0.0.1` | MQTT broker in the installed `gateway.conf`: the local Mosquitto |
 | `THERMAL_GATEWAY_THINGSBOARD` | none, required | MQTT address of ThingsBoard for the bridge, `host:port` |
+| `THERMAL_GATEWAY_SOURCE` | `replay` | Frame source in the installed `gateway.conf`: `replay` (simulated) or `mlx90640` (the sensor on I2C) |
+
+The service user `thermal-gateway` is in the group `i2c`, which owns
+`/dev/i2c-*` with the udev rules of meta-raspberrypi.
 
 The ThingsBoard access token is never part of the build. The bridge reads it on
 the device from `/etc/mosquitto/thingsboard-token`, see the
