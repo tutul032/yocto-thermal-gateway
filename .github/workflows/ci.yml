@@ -59,6 +59,8 @@ jobs:
         run: kas dump kas/qemuarm64.yml
       - name: Check kas/raspberrypi3-64.yml
         run: kas dump kas/raspberrypi3-64.yml
+      - name: Check kas/raspberrypi5.yml
+        run: kas dump kas/raspberrypi5.yml
 
   docker:
     runs-on: ubuntu-26.04

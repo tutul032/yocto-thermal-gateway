@@ -50,8 +50,10 @@ void run_gateway(const GatewayConfig& config, const std::atomic<bool>& stop) {
       source_ok = ok;
     }
     if (ok) {
-      if (frame.timestamp < last_timestamp) {  // another scenario has started
-        start = Clock::now();
+      // The source has started again: another scenario, or the sensor after
+      // an error. Its timestamps count from 0 again; this frame is now.
+      if (frame.timestamp < last_timestamp) {
+        start = Clock::now() - frame.timestamp;
       }
       last_timestamp = frame.timestamp;
       // A simulated source does not wait for the time of its frame.

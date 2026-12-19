@@ -18,7 +18,7 @@ TEST(Architecture, ConcreteFrameSourcesAreUsedOnlyInFrames) {
     }
     std::ifstream file{entry.path()};
     const std::string text{std::istreambuf_iterator<char>{file}, {}};
-    for (const char* forbidden : {"replay_source", "ReplaySource"}) {
+    for (const char* forbidden : {"replay_source", "ReplaySource", "mlx90640", "Mlx90640", "i2c_bus", "I2cBus"}) {
       EXPECT_EQ(text.find(forbidden), std::string::npos) << relative << " uses " << forbidden;
     }
     ++checked;

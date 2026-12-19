@@ -32,11 +32,15 @@ EXTRA_OECMAKE = "-DBUILD_TESTING=OFF"
 # MQTT broker in the installed gateway.conf: by default the local mosquitto of
 # thermal-gateway-broker. gateway.local.conf on the device can override it.
 THERMAL_GATEWAY_BROKER ?= "127.0.0.1"
+# Frame source in the installed gateway.conf: replay (simulated) or mlx90640.
+THERMAL_GATEWAY_SOURCE ?= "replay"
 
 SYSTEMD_SERVICE:${PN} = "thermal-gateway.service"
 
 USERADD_PACKAGES = "${PN}"
-USERADD_PARAM:${PN} = "--system --no-create-home --home-dir /nonexistent --shell /sbin/nologin --user-group thermal-gateway"
+# Group i2c: on the Raspberry Pi, udev gives it /dev/i2c-* (udev-rules-rpi).
+GROUPADD_PARAM:${PN} = "--system i2c"
+USERADD_PARAM:${PN} = "--system --no-create-home --home-dir /nonexistent --shell /sbin/nologin --user-group --groups i2c thermal-gateway"
 
 do_install:append() {
     # Only root and the service can enter the folder: it holds the access token.
@@ -45,6 +49,9 @@ do_install:append() {
     sed -i 's/^host = .*/host = ${THERMAL_GATEWAY_BROKER}/' ${D}${sysconfdir}/thermal-gateway/gateway.conf
     grep -qx 'host = ${THERMAL_GATEWAY_BROKER}' ${D}${sysconfdir}/thermal-gateway/gateway.conf || \
         bbfatal "could not set the broker in gateway.conf"
+    sed -i 's/^type = .*/type = ${THERMAL_GATEWAY_SOURCE}/' ${D}${sysconfdir}/thermal-gateway/gateway.conf
+    grep -qx 'type = ${THERMAL_GATEWAY_SOURCE}' ${D}${sysconfdir}/thermal-gateway/gateway.conf || \
+        bbfatal "could not set the frame source in gateway.conf"
     chown -R root:thermal-gateway ${D}${sysconfdir}/thermal-gateway
 
     install -D -m 0644 ${UNPACKDIR}/thermal-gateway.service ${D}${systemd_system_unitdir}/thermal-gateway.service

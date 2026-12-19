@@ -8,6 +8,7 @@ layers/
 # Machine-local settings and secrets (ThingsBoard access token)
 local.conf
 *.local.conf
+kas/local-*.yml
 
 # Local assistant notes, not part of the project
 CLAUDE.md

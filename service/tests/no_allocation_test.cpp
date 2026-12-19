@@ -7,7 +7,9 @@
 #include <new>
 
 #include "detect/detector.hpp"
+#include "fake_mlx90640.hpp"
 #include "frames/frame_source_factory.hpp"
+#include "frames/mlx90640_source.hpp"
 
 namespace {
 std::atomic<long> allocations{0};
@@ -46,6 +48,24 @@ TEST(NoAllocation, ReadingFrames) {
     EXPECT_TRUE(ok);
     EXPECT_EQ(after, before) << scenario;
   }
+}
+
+TEST(NoAllocation, ReadingFramesFromTheMlx90640) {
+  gateway::Mlx90640Config config;
+  config.rate_hz = 8;
+  gateway::Mlx90640Source source{
+      std::make_unique<gateway::test::FakeMlx90640>(gateway::test::load_mlx90640_dump(MLX90640_DUMP)), config};
+  gateway::Frame frame;
+  ASSERT_TRUE(source.read(frame));  // sets the sensor up
+
+  bool ok = true;
+  const long before = allocations;
+  for (int i = 0; i < 3; ++i) {
+    ok = source.read(frame) && ok;
+  }
+  const long after = allocations;
+  EXPECT_TRUE(ok);
+  EXPECT_EQ(after, before);
 }
 
 TEST(NoAllocation, DetectingHotspots) {

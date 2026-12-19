@@ -4,8 +4,9 @@
 
 Edge gateway for thermal condition monitoring: it reads a 32×24 px MLX90640
 thermal sensor, detects hotspots per region and reports them to ThingsBoard over
-MQTT. The target board is a Raspberry Pi 3B; until the hardware is here,
-everything runs simulated in QEMU or on the host.
+MQTT. The target board is a Raspberry Pi 3B. Until the hardware is here, it runs
+on simulated frames in QEMU or on the host; the image for the Pi is built but
+not yet tried on a board ([hardware bring-up](docs/hardware-bringup.md)).
 
 **Status:** the service detects hotspots in simulated frames and sends telemetry
 to ThingsBoard, which can also control it. It runs on
@@ -14,10 +15,10 @@ keeps the telemetry while ThingsBoard cannot be reached.
 
 | Path | Content |
 | --- | --- |
-| `kas/` | Build configuration: `base.yml`, one file per machine, `base.lock.yml`, `cve.yml` for the CVE check |
+| `kas/` | Build configuration: `base.yml`, one file per machine (`qemuarm64`, `raspberrypi3-64`, `raspberrypi5`), `base.lock.yml`, `cve.yml` for the CVE check |
 | `meta-thermal-gateway/` | [Yocto layer](meta-thermal-gateway/README.md): service recipe and image |
 | `service/` | C++17 service and tests |
-| `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md), [telemetry](docs/telemetry.md), [remote control](docs/rpc.md), [CVE report](docs/cve-report-2026-12-17.md) |
+| `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md), [telemetry](docs/telemetry.md), [remote control](docs/rpc.md), [CVE report](docs/cve-report-2026-12-17.md), [hardware bring-up](docs/hardware-bringup.md) |
 | `scripts/` | `tb-rpc.sh`: control the service through ThingsBoard |
 | `docker/` | Dockerfile and compose file to run the service in a container |
 
@@ -126,9 +127,17 @@ that they survive deleting `build/`:
 
 ```sh
 export DL_DIR=~/dev/yocto-cache/downloads SSTATE_DIR=~/dev/yocto-cache/sstate
-kas build kas/qemuarm64.yml         # QEMU: thermal-gateway-image
-kas build kas/raspberrypi3-64.yml   # Raspberry Pi 3B: core-image-minimal so far
+kas build kas/qemuarm64.yml         # QEMU, simulated frames
+kas build kas/raspberrypi3-64.yml   # Raspberry Pi 3B with the MLX90640 on I2C
+kas build kas/raspberrypi5.yml      # Raspberry Pi 5, the same; build-only
 ```
+
+All three build `thermal-gateway-image`. On the Raspberry Pi, the service reads
+the MLX90640 on `/dev/i2c-1` instead of simulated frames; the image turns on I2C
+and `systemd-timesyncd` sets the clock by NTP, as the Pi 3 has no RTC. What is
+not verified without the board is listed in
+[hardware bring-up](docs/hardware-bringup.md). The Pi images have no login yet;
+that page shows how to add one for the bring-up.
 
 `thermal-gateway-image` starts the service with systemd as the user
 `thermal-gateway`. Its config is in `/etc/thermal-gateway/`. The service publishes
