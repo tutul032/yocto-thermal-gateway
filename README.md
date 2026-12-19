@@ -9,9 +9,100 @@ on simulated frames in QEMU or on the host; the image for the Pi is built but
 not yet tried on a board ([hardware bring-up](docs/hardware-bringup.md)).
 
 **Status:** the service detects hotspots in simulated frames and sends telemetry
-to ThingsBoard, which can also control it. It runs on
-the host, in Docker and in the Yocto image for QEMU, where a local Mosquitto
-keeps the telemetry while ThingsBoard cannot be reached.
+to ThingsBoard, which shows it on a dashboard, raises alarms and can control the
+service. It runs on the host, in Docker and in the Yocto image for QEMU, where a
+local Mosquitto keeps the telemetry while ThingsBoard cannot be reached.
+
+![Demo: the cabinet_terminal_hotspot scenario heats terminal L2 until ThingsBoard raises a CRITICAL alarm and the tower light turns red](docs/img/demo.gif)
+
+*The dashboard in real time (frames 3 s apart, played faster). LED red overrides
+the virtual tower light by RPC, LED auto gives it back. Hotspot L2 starts
+`cabinet_terminal_hotspot`: L2 heats up, the state goes WARN (yellow) and then
+ALARM, and ThingsBoard raises a CRITICAL `Thermal hotspot` alarm. Normal clears
+it.*
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph gw["Gateway: Raspberry Pi 3B, QEMU, host or Docker"]
+    src["Frame source<br/>replay scenarios (simulated)<br/>MLX90640 on I2C (Pi)"]
+    det["Hotspot detection per ROI<br/>max, mean, ΔT, rate<br/>OK / WARN / ALARM"]
+    led["Virtual tower light"]
+    pub["MQTT client<br/>telemetry, 8×6 heatmap,<br/>attributes, RPC"]
+    mosq["Mosquitto on 127.0.0.1<br/>bridge with queue<br/>(Yocto image only)"]
+    src -- "32×24 px frames" --> det
+    det --> led
+    det --> pub
+    pub --> mosq
+  end
+  subgraph tb["ThingsBoard CE"]
+    dev["Device thermal-gw-01<br/>profile Thermal gateway"]
+    rule["Alarm rule Thermal hotspot<br/>state == ALARM: CRITICAL"]
+    dash["Dashboard Thermal Gateway<br/>customer Demo Plant"]
+    dev --> rule
+    dev --> dash
+  end
+  mosq -- "MQTT bridge" --> dev
+  pub -. "MQTT direct (host, Docker)" .-> dev
+  dash -- "RPC: setLed, setScenario,<br/>setRoi, setThresholds" --> pub
+```
+
+The service is one C++17 program. On the gateway image it publishes to the
+local Mosquitto, whose bridge forwards to ThingsBoard and queues while it cannot;
+on the host and in Docker it connects to ThingsBoard directly. RPC requests come
+back the same way. See [detection](docs/detection.md),
+[telemetry](docs/telemetry.md), [remote control](docs/rpc.md) and
+[offline operation](#offline-operation).
+
+## Quick start
+
+From a fresh clone to the dashboard with Docker only, no Yocto build. Needs
+Docker with Compose, `curl` and `jq`; pulling the images and building the
+service takes 10 to 15 minutes the first time.
+
+1. **Start ThingsBoard** (skip this if one already runs on port 8080 and 1883).
+   The first command creates the database with the demo tenant, once:
+
+   ```sh
+   docker compose -f thingsboard/compose.yml run --rm -e INSTALL_TB=true -e LOAD_DEMO=true thingsboard-ce
+   docker compose -f thingsboard/compose.yml up -d
+   ```
+
+   After about a minute, <http://localhost:8080> shows the login.
+
+2. **Set up ThingsBoard:** device profile, alarm rule, customer, device and
+   dashboard, and the access token into `service/config/gateway.local.conf`
+   (see [thingsboard/](thingsboard/README.md)):
+
+   ```sh
+   thingsboard/provision.sh
+   ```
+
+3. **Start the gateway service** on simulated frames:
+
+   ```sh
+   docker compose -f docker/compose.yml up -d --build
+   ```
+
+4. **Open the dashboard:** log in as `tenant@thingsboard.org` / `tenant`,
+   Dashboards > `Thermal Gateway`. The image and the values update every 5 s.
+   Press **Hotspot L2**: after about 70 s the state is ALARM and the alarm
+   appears, as in the demo above.
+
+## Simulated and real
+
+| | Simulated: host, Docker, QEMU | Real: Raspberry Pi 3B with MLX90640 |
+| --- | --- | --- |
+| Frames | [Replay scenarios](docs/scenarios.md), 2 to 8 Hz, the same frames for each run | MLX90640 on `/dev/i2c-1`, 1 to 8 Hz, emissivity from the config |
+| Detection, telemetry, alarm | Same code | Same code |
+| `setScenario` RPC | Starts a scenario (dashboard buttons Hotspot L2, Normal) | Error: there is no scenario with a real sensor |
+| Tower light | Virtual: log and attributes, shown on the dashboard | Virtual as well; no GPIO yet |
+| Path to ThingsBoard | Host, Docker: direct MQTT. QEMU: local Mosquitto and bridge | Local Mosquitto and bridge |
+| Clock for the timestamps | Host clock | NTP (`systemd-timesyncd`), the Pi 3 has no RTC |
+| Tested | Unit tests in CI; this demo against ThingsBoard 4.3.1.9 | Image built; not yet run on a board, see [hardware bring-up](docs/hardware-bringup.md) |
+
+## Repository
 
 | Path | Content |
 | --- | --- |
@@ -19,6 +110,7 @@ keeps the telemetry while ThingsBoard cannot be reached.
 | `meta-thermal-gateway/` | [Yocto layer](meta-thermal-gateway/README.md): service recipe and image |
 | `service/` | C++17 service and tests |
 | `docs/` | [Simulated scenarios](docs/scenarios.md), [hotspot detection](docs/detection.md), [telemetry](docs/telemetry.md), [remote control](docs/rpc.md), [CVE report](docs/cve-report-2026-12-17.md), [hardware bring-up](docs/hardware-bringup.md) |
+| `thingsboard/` | [ThingsBoard setup](thingsboard/README.md): device profile, alarm rule, dashboard, `provision.sh`, compose file for ThingsBoard |
 | `scripts/` | `tb-rpc.sh`: control the service through ThingsBoard |
 | `docker/` | Dockerfile and compose file to run the service in a container |
 
@@ -40,15 +132,18 @@ ctest --test-dir build-host --output-on-failure
 
 ### Run it with ThingsBoard
 
-1. In ThingsBoard, create the device `thermal-gw-01` and copy its access token.
-2. Put the token in `service/config/gateway.local.conf`. Git ignores this file:
+1. Run `thingsboard/provision.sh` (see [Quick start](#quick-start)). It creates
+   the device `thermal-gw-01` and the dashboard, and writes the access token to
+   `service/config/gateway.local.conf`. Git ignores this file. To set it up by
+   hand instead, see [thingsboard/](thingsboard/README.md#import-by-hand); the
+   file then needs:
 
    ```ini
    [mqtt]
    token = <access token>
    ```
 
-3. Start the service, and stop it with `Ctrl-C`:
+2. Start the service, and stop it with `Ctrl-C`:
 
    ```sh
    ./build-host/thermal-gateway --config service/config/gateway.conf
