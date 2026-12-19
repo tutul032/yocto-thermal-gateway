@@ -78,3 +78,18 @@ jobs:
         run: |
           touch service/config/gateway.local.conf
           docker compose -f docker/compose.yml config --quiet
+
+  thingsboard:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Exports are valid JSON without IDs or tokens
+        run: |
+          for f in thingsboard/*.json; do jq -e . "$f" >/dev/null; done
+          ! grep -nE '"(deviceId|tenantId|customerId|entityId)"|[Tt]oken' thingsboard/*.json
+          jq -e '[.configuration.widgets[].config | .datasources[]?, .targetDevice? | select(. != null and .type == "device")] | length == 0' thingsboard/dashboard.json
+      - name: Provisioning script parses
+        run: bash -n thingsboard/provision.sh
+      - name: Check ThingsBoard compose file
+        run: docker compose -f thingsboard/compose.yml config --quiet
